@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Break Timer</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .container {
+      text-align: center;
+      max-width: 480px;
+      width: 100%;
+      padding: 2rem;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin-bottom: 2rem;
+      color: #94a3b8;
+      letter-spacing: 0.05em;
+    }
+
+    .timer-display {
+      font-size: 7rem;
+      font-weight: 200;
+      font-variant-numeric: tabular-nums;
+      margin: 2rem 0;
+      color: #f1f5f9;
+      line-height: 1;
+    }
+
+    .timer-display.warning {
+      color: #fb923c;
+    }
+
+    .timer-display.danger {
+      color: #ef4444;
+      animation: pulse 1s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .preset-buttons {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      margin-bottom: 2rem;
+    }
+
+    .preset-btn {
+      background: #1e293b;
+      border: 2px solid #334155;
+      color: #e2e8f0;
+      padding: 0.75rem 1.5rem;
+      border-radius: 12px;
+      font-size: 1.1rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .preset-btn:hover {
+      background: #334155;
+      border-color: #6366f1;
+    }
+
+    .preset-btn.active {
+      background: #6366f1;
+      border-color: #6366f1;
+      color: white;
+    }
+
+    .controls {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+    }
+
+    .control-btn {
+      padding: 0.875rem 2.5rem;
+      border-radius: 12px;
+      font-size: 1.1rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s;
+    }
+
+    .start-btn {
+      background: #22c55e;
+      color: white;
+    }
+
+    .start-btn:hover {
+      background: #16a34a;
+    }
+
+    .pause-btn {
+      background: #f59e0b;
+      color: white;
+    }
+
+    .pause-btn:hover {
+      background: #d97706;
+    }
+
+    .reset-btn {
+      background: #475569;
+      color: white;
+    }
+
+    .reset-btn:hover {
+      background: #64748b;
+    }
+
+    .control-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .status {
+      margin-top: 2rem;
+      font-size: 1rem;
+      color: #64748b;
+      min-height: 1.5rem;
+    }
+
+    .progress-ring {
+      margin: 0 auto 1rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>BREAK TIMER</h1>
+
+    <svg class="progress-ring" width="260" height="260" viewBox="0 0 260 260">
+      <circle cx="130" cy="130" r="120" fill="none" stroke="#1e293b" stroke-width="8" />
+      <circle
+        id="progress-circle"
+        cx="130" cy="130" r="120"
+        fill="none"
+        stroke="#6366f1"
+        stroke-width="8"
+        stroke-linecap="round"
+        stroke-dasharray="753.98"
+        stroke-dashoffset="0"
+        transform="rotate(-90 130 130)"
+      />
+    </svg>
+
+    <div class="timer-display" id="timer-display">05:00</div>
+
+    <div class="preset-buttons">
+      <button class="preset-btn active" data-minutes="5" onclick="selectPreset(5)">5 min</button>
+      <button class="preset-btn" data-minutes="10" onclick="selectPreset(10)">10 min</button>
+      <button class="preset-btn" data-minutes="15" onclick="selectPreset(15)">15 min</button>
+    </div>
+
+    <div class="controls">
+      <button class="control-btn start-btn" id="start-btn" onclick="startTimer()">Start</button>
+      <button class="control-btn reset-btn" id="reset-btn" onclick="resetTimer()">Reset</button>
+    </div>
+
+    <div class="status" id="status"></div>
+  </div>
+
+  <script>
+    let totalSeconds = 5 * 60;
+    let remainingSeconds = totalSeconds;
+    let intervalId = null;
+    let isRunning = false;
+
+    const display = document.getElementById("timer-display");
+    const startBtn = document.getElementById("start-btn");
+    const resetBtn = document.getElementById("reset-btn");
+    const status = document.getElementById("status");
+    const progressCircle = document.getElementById("progress-circle");
+    const circumference = 2 * Math.PI * 120;
+
+    function formatTime(seconds) {
+      const m = Math.floor(seconds / 60).toString().padStart(2, "0");
+      const s = (seconds % 60).toString().padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function updateDisplay() {
+      display.textContent = formatTime(remainingSeconds);
+
+      // Update progress ring
+      const progress = remainingSeconds / totalSeconds;
+      const offset = circumference * (1 - progress);
+      progressCircle.style.strokeDashoffset = offset;
+
+      // Color changes based on remaining time
+      display.classList.remove("warning", "danger");
+      if (remainingSeconds <= 10 && remainingSeconds > 0) {
+        display.classList.add("danger");
+        progressCircle.style.stroke = "#ef4444";
+      } else if (remainingSeconds <= 30) {
+        display.classList.add("warning");
+        progressCircle.style.stroke = "#fb923c";
+      } else {
+        progressCircle.style.stroke = "#6366f1";
+      }
+
+      // Update page title
+      if (isRunning) {
+        document.title = `${formatTime(remainingSeconds)} - Break Timer`;
+      } else {
+        document.title = "Break Timer";
+      }
+    }
+
+    function selectPreset(minutes) {
+      if (isRunning) return;
+
+      totalSeconds = minutes * 60;
+      remainingSeconds = totalSeconds;
+      updateDisplay();
+
+      document.querySelectorAll(".preset-btn").forEach((btn) => {
+        btn.classList.toggle("active", parseInt(btn.dataset.minutes) === minutes);
+      });
+
+      status.textContent = "";
+    }
+
+    function startTimer() {
+      if (remainingSeconds <= 0) return;
+
+      if (isRunning) {
+        // Pause
+        clearInterval(intervalId);
+        isRunning = false;
+        startBtn.textContent = "Resume";
+        startBtn.classList.remove("pause-btn");
+        startBtn.classList.add("start-btn");
+        status.textContent = "Paused";
+      } else {
+        // Start / Resume
+        isRunning = true;
+        startBtn.textContent = "Pause";
+        startBtn.classList.remove("start-btn");
+        startBtn.classList.add("pause-btn");
+        status.textContent = "Break time — relax!";
+
+        intervalId = setInterval(() => {
+          remainingSeconds--;
+          updateDisplay();
+
+          if (remainingSeconds <= 0) {
+            clearInterval(intervalId);
+            isRunning = false;
+            startBtn.textContent = "Start";
+            startBtn.classList.remove("pause-btn");
+            startBtn.classList.add("start-btn");
+            status.textContent = "Time's up!";
+            playAlarm();
+          }
+        }, 1000);
+      }
+    }
+
+    function resetTimer() {
+      clearInterval(intervalId);
+      isRunning = false;
+      const activeBtn = document.querySelector(".preset-btn.active");
+      totalSeconds = parseInt(activeBtn.dataset.minutes) * 60;
+      remainingSeconds = totalSeconds;
+      startBtn.textContent = "Start";
+      startBtn.classList.remove("pause-btn");
+      startBtn.classList.add("start-btn");
+      status.textContent = "";
+      updateDisplay();
+    }
+
+    function playAlarm() {
+      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+      // Play 3 short beeps
+      [0, 0.3, 0.6].forEach((delay) => {
+        const oscillator = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        oscillator.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        oscillator.frequency.value = 880;
+        oscillator.type = "sine";
+        gainNode.gain.value = 0.3;
+        oscillator.start(audioCtx.currentTime + delay);
+        oscillator.stop(audioCtx.currentTime + delay + 0.15);
+      });
+    }
+
+    // Keyboard shortcuts
+    document.addEventListener("keydown", (e) => {
+      if (e.code === "Space") {
+        e.preventDefault();
+        startTimer();
+      } else if (e.code === "KeyR") {
+        resetTimer();
+      } else if (e.key === "1") {
+        selectPreset(5);
+      } else if (e.key === "2") {
+        selectPreset(10);
+      } else if (e.key === "3") {
+        selectPreset(15);
+      }
+    });
+
+    updateDisplay();
+  </script>
+</body>
+</html>
