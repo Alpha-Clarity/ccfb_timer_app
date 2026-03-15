@@ -170,9 +170,10 @@
     <div class="timer-display" id="timer-display">05:00</div>
 
     <div class="preset-buttons">
-      <button class="preset-btn active" data-minutes="5" onclick="selectPreset(5)">5 min</button>
-      <button class="preset-btn" data-minutes="10" onclick="selectPreset(10)">10 min</button>
-      <button class="preset-btn" data-minutes="15" onclick="selectPreset(15)">15 min</button>
+      <button class="preset-btn" data-seconds="10" onclick="selectPreset(10)">10 sec</button>
+      <button class="preset-btn active" data-seconds="300" onclick="selectPreset(300)">5 min</button>
+      <button class="preset-btn" data-seconds="600" onclick="selectPreset(600)">10 min</button>
+      <button class="preset-btn" data-seconds="900" onclick="selectPreset(900)">15 min</button>
     </div>
 
     <div class="controls">
@@ -184,7 +185,7 @@
   </div>
 
   <script>
-    let totalSeconds = 5 * 60;
+    let totalSeconds = 300;
     let remainingSeconds = totalSeconds;
     let intervalId = null;
     let isRunning = false;
@@ -230,15 +231,15 @@
       }
     }
 
-    function selectPreset(minutes) {
+    function selectPreset(seconds) {
       if (isRunning) return;
 
-      totalSeconds = minutes * 60;
+      totalSeconds = seconds;
       remainingSeconds = totalSeconds;
       updateDisplay();
 
       document.querySelectorAll(".preset-btn").forEach((btn) => {
-        btn.classList.toggle("active", parseInt(btn.dataset.minutes) === minutes);
+        btn.classList.toggle("active", parseInt(btn.dataset.seconds) === seconds);
       });
 
       status.textContent = "";
@@ -284,7 +285,7 @@
       clearInterval(intervalId);
       isRunning = false;
       const activeBtn = document.querySelector(".preset-btn.active");
-      totalSeconds = parseInt(activeBtn.dataset.minutes) * 60;
+      totalSeconds = parseInt(activeBtn.dataset.seconds);
       remainingSeconds = totalSeconds;
       startBtn.textContent = "Start";
       startBtn.classList.remove("pause-btn");
@@ -318,11 +319,13 @@
       } else if (e.code === "KeyR") {
         resetTimer();
       } else if (e.key === "1") {
-        selectPreset(5);
-      } else if (e.key === "2") {
         selectPreset(10);
+      } else if (e.key === "2") {
+        selectPreset(300);
       } else if (e.key === "3") {
-        selectPreset(15);
+        selectPreset(600);
+      } else if (e.key === "4") {
+        selectPreset(900);
       }
     });
 
